@@ -1,0 +1,19 @@
+{
+ "name": "Raudales Luque",
+ "short_name": "Raudales",
+ "description": "Puntos de raudal peligrosos en Luque y alerta de lluvia.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#0d4f74",
+ "lang": "es",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ]
+}
