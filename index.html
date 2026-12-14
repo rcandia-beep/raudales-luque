@@ -48,8 +48,11 @@ header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
 #rainTitle{font-weight:600}
 #rainText{color:var(--soft);font-size:15px}
 #rain.lvl-alta{background:var(--red);color:#fff}#rain.lvl-alta #rainText{color:#ffe3e6}#rain.lvl-alta #rainDot{background:#fff}
-#rain.lvl-media{background:light-dark(#fff3d6,#3a2c05)}#rain.lvl-media #rainDot{background:var(--orange)}
+#rain.lvl-media{background:light-dark(#ffe1c2,#43240a)}#rain.lvl-media #rainDot{background:var(--orange)}
 #rain.lvl-baja #rainDot{background:#2a9d8f}
+#rain.lvl-leve{background:light-dark(#fdf6d8,#2e2a10)}#rain.lvl-leve #rainDot{background:var(--yellow)}
+#rain .wrap>div{min-width:0;overflow-wrap:anywhere}
+.mapbox,main,section{max-width:100%}
 </style>
 <section id="rain" aria-live="polite"><div class="wrap">
   <span id="rainDot"></span>
@@ -149,7 +152,7 @@ const P=[
 const C={r:"var(--red)",o:"var(--orange)",y:"var(--yellow)"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gm=p=>"https://www.google.com/maps/search/?api=1&query="+p.lat+","+p.lng;
-const fmt=m=>m<1000?Math.round(m)+" m":(m/1000).toFixed(1)+" km";
+const fmt=m=>m<1000?Math.round(m)+" m":(m/1000).toFixed(1).replace(".",",")+" km";
 const draw=arr=>{document.getElementById("list").innerHTML=arr.map(p=>`<li style="--c:${C[p.l]}"><b>${esc(p.n)}</b><small>${esc(p.d)}${p.m!=null?" · a "+fmt(p.m)+" de vos":""}</small><a href="${gm(p)}" target="_blank" rel="noopener">Ver en Google Maps</a></li>`).join("")};
 draw(P);
 
@@ -161,10 +164,11 @@ fetch("https://api.open-meteo.com/v1/forecast?latitude=-25.27&longitude=-57.49&c
   const max=Math.max(now,...h),prob=Math.max(0,...pr);
   let lvl,t;
   if(max>=10||now>=5){lvl="alta";t="Alerta: lluvia fuerte. Evitá los puntos marcados."}
-  else if(max>=2.5||prob>=60){lvl="media";t="Precaución: se espera lluvia."}
+  else if(max>=2.5){lvl="media";t="Precaución: se espera lluvia."}
+  else if(max>=1||prob>=60){lvl="leve";t="Posible lluvia leve."}
   else{lvl="baja";t="Sin lluvia fuerte prevista."}
   rain.className="lvl-"+lvl;rt.textContent=t;
-  rx.textContent=`Próximas 6 h: hasta ${max.toFixed(1)} mm por hora · probabilidad máxima ${prob}%`;
+  rx.textContent=`Próximas 6 h: hasta ${max.toFixed(1).replace(".",",")} mm por hora · probabilidad máxima ${prob} %`;
  }).catch(()=>{rt.textContent="No se pudo consultar el pronóstico";rx.textContent="Revisá tu conexión o el pronóstico de la DMH."});
 
 /* ¿Estoy cerca? */
