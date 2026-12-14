@@ -72,6 +72,8 @@ header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
 #near.ok{display:block;background:light-dark(#e5f4f1,#0d3530)}
 #near.warn{display:block;background:var(--red);color:#fff}
 #near.info{display:block;background:var(--card)}
+.report{background:var(--orange);color:#fff}
+.rnote{margin:8px 0 0;font-size:14px;color:var(--soft)}
 </style>
 <section id="mapa"><div class="wrap">
   <div class="mapbox">
@@ -81,8 +83,10 @@ header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
   </div>
   <div class="maprow">
     <button class="primary" id="nearBtn" type="button">¿Estoy cerca de un raudal?</button>
+    <button class="report" id="repBtn" type="button">Reportar un raudal</button>
     <a class="btn ghost" href="https://www.google.com/maps/d/viewer?mid=1iXlMkKTj1qoSiwkSHkbUm_ndbOfDztI" target="_blank" rel="noopener">Abrir en Google Maps</a>
   </div>
+  <p class="rnote">Para reportar, no te metas al agua ni uses el celular mientras manejás. Revisamos cada reporte antes de sumarlo al mapa.</p>
   <div id="near" aria-live="polite"></div>
 </div></section>
 
@@ -94,6 +98,9 @@ header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
 #list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
 #list li{background:var(--card);border-radius:12px;padding:14px 16px;border-left:6px solid var(--c)}
+#list li.res{opacity:.7}
+#list li.res b{text-decoration:line-through}
+.tag{display:inline-block;font-size:13px;font-weight:600;background:#7d8a93;color:#fff;border-radius:6px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 #list b{display:block;font-size:17px}
 #list small{color:var(--soft);display:block;margin:2px 0 8px}
 #list a{font-weight:600;color:light-dark(var(--sea),#8fd0f5)}
@@ -102,9 +109,9 @@ header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
 <section id="puntos"><div class="wrap">
   <h2>Puntos críticos</h2>
   <p class="sub">Esquinas donde se forman raudales con lluvias intensas.</p>
-  <div class="legend"><span style="--c:var(--red)">Arrastra personas o autos</span><span style="--c:var(--orange)">Peligroso con lluvia fuerte</span><span style="--c:var(--yellow)">Precaución</span></div>
+  <div class="legend"><span style="--c:var(--red)">Arrastra personas o autos</span><span style="--c:var(--orange)">Peligroso con lluvia fuerte</span><span style="--c:var(--yellow)">Precaución</span><span style="--c:#7d8a93">Resuelto</span></div>
   <ul id="list"></ul>
-  <div class="pend">Versión de prueba: por ahora hay 4 puntos ubicados. Se irán sumando los demás puntos señalados por la prensa (Rosario y Matadería, Vapor Cué y Cap. Insfrán, Cerro León, Cañada del Carmen y otros) una vez verificados en el lugar.</div>
+  <div class="pend">¿Conocés otro punto, o uno ya se arregló? Usá el botón “Reportar un raudal”. Versión de prueba: por ahora hay 4 puntos ubicados. Se irán sumando los demás puntos señalados por la prensa (Rosario y Matadería, Vapor Cué y Cap. Insfrán, Cerro León, Cañada del Carmen y otros) una vez verificados en el lugar.</div>
 </div></section>
 
 <style>
@@ -149,11 +156,12 @@ const P=[
  {n:"La Paz y Cap. Insfrán",d:"Sobre Cap. Andrés Insfrán",lat:-25.2788688,lng:-57.4977780,l:"r"},
  {n:"Vergel Luqueño y Espinillo",d:"Ruta Luque–San Bernardino",lat:-25.2563705,lng:-57.4746396,l:"r"}
 ];
-const C={r:"var(--red)",o:"var(--orange)",y:"var(--yellow)"};
+/* Para marcar un punto como resuelto: st:"res", f:"fecha". Para indicar confirmación: c:"fecha". */
+const C={r:"var(--red)",o:"var(--orange)",y:"var(--yellow)",res:"#7d8a93"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gm=p=>"https://www.google.com/maps/search/?api=1&query="+p.lat+","+p.lng;
 const fmt=m=>m<1000?Math.round(m)+" m":(m/1000).toFixed(1).replace(".",",")+" km";
-const draw=arr=>{document.getElementById("list").innerHTML=arr.map(p=>`<li style="--c:${C[p.l]}"><b>${esc(p.n)}</b><small>${esc(p.d)}${p.m!=null?" · a "+fmt(p.m)+" de vos":""}</small><a href="${gm(p)}" target="_blank" rel="noopener">Ver en Google Maps</a></li>`).join("")};
+const draw=arr=>{document.getElementById("list").innerHTML=arr.map(p=>{const r=p.st==="res";return `<li class="${r?"res":""}" style="--c:${r?C.res:C[p.l]}"><b>${esc(p.n)}</b>${r?`<span class="tag">Resuelto${p.f?" · "+esc(p.f):""}</span>`:""}<small>${esc(p.d)}${p.c&&!r?" · Confirmado: "+esc(p.c):""}${p.m!=null?" · a "+fmt(p.m)+" de vos":""}</small><a href="${gm(p)}" target="_blank" rel="noopener">Ver en Google Maps</a></li>`}).join("")};
 draw(P);
 
 /* Lluvia: Open-Meteo, próximas 6 horas */
@@ -180,13 +188,28 @@ document.getElementById("nearBtn").addEventListener("click",()=>{
   say("info","Buscando tu ubicación…");
   navigator.geolocation.getCurrentPosition(pos=>{
     const {latitude:a,longitude:b}=pos.coords;
-    const s=P.map(p=>({...p,m:dist(a,b,p.lat,p.lng)})).sort((x,y)=>x.m-y.m);
-    draw(s);
+    const all=P.map(p=>({...p,m:dist(a,b,p.lat,p.lng)})).sort((x,y)=>(x.st==="res")-(y.st==="res")||x.m-y.m);
+    draw(all);
+    const s=all.filter(p=>p.st!=="res");if(!s.length){say("ok","No hay puntos activos cerca.");return}
     const r=s[0],txt=fmt(r.m),cerca=s.filter(p=>p.m<=1000).length;
     const extra=cerca>1?` Hay ${cerca} puntos críticos a menos de 1 km; la lista de abajo está ordenada por distancia.`:" La lista de abajo está ordenada por distancia.";
     if(r.m<=400)say("warn",`<b>Estás a ${txt} de ${esc(r.n)}.</b> Si está lloviendo fuerte, tomá otra ruta.${extra}`);
     else say("ok",`El punto más cercano es <b>${esc(r.n)}</b>, a ${txt}.${extra}`);
   },()=>say("info","No pudimos obtener tu ubicación. Revisá que el permiso de ubicación esté activado."),{enableHighAccuracy:true,timeout:12000});
+});
+
+/* Reportar: abre el formulario con la ubicación ya cargada */
+const FORM="https://docs.google.com/forms/d/e/1FAIpQLSdI66i2Nl62njw5JCITbJ78sUEjflMNZ9uVaL_qG9jAH7VHkg/viewform";
+const openForm=u=>{const w=window.open(u,"_blank");if(w)w.opener=null;else location.href=u};
+document.getElementById("repBtn").addEventListener("click",()=>{
+  const go=g=>openForm(FORM+"?usp=pp_url"+(g?"&entry.354515734="+encodeURIComponent(g):""));
+  if(!navigator.geolocation){go("");return}
+  say("info","Tomando tu ubicación para el reporte…");
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const {latitude:a,longitude:b,accuracy:c}=pos.coords,ll=a.toFixed(6)+","+b.toFixed(6);
+    say("info","Listo. Se abrió el formulario con tu ubicación. Si no se abrió, tocá de nuevo el botón.");
+    go(ll+" (±"+Math.round(c)+" m) https://maps.google.com/?q="+ll);
+  },()=>{say("info","No pudimos tomar tu ubicación. Igual podés reportar escribiendo la calle y esquina.");go("")},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
 });
 
 /* Instalar como app */
