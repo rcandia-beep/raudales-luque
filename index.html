@@ -86,7 +86,7 @@ header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
     <button class="report" id="repBtn" type="button">Reportar un raudal</button>
     <a class="btn ghost" href="https://www.google.com/maps/d/viewer?mid=1iXlMkKTj1qoSiwkSHkbUm_ndbOfDztI" target="_blank" rel="noopener">Abrir en Google Maps</a>
   </div>
-  <p class="rnote">Para reportar, no te metas al agua ni uses el celular mientras manejás. Revisamos cada reporte antes de sumarlo al mapa.</p>
+  <p class="rnote">Para reportar, no te metas al agua ni uses el celular mientras manejás. Un punto nuevo aparece solo cuando varios vecinos reportan el mismo lugar.</p>
   <div id="near" aria-live="polite"></div>
 </div></section>
 
@@ -100,6 +100,8 @@ header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
 #list li{background:var(--card);border-radius:12px;padding:14px 16px;border-left:6px solid var(--c)}
 #list li.res{opacity:.7}
 #list li.res b{text-decoration:line-through}
+.tag.vec{background:var(--sea)}
+#vecinos{margin:10px 0 0;font-size:14px;color:var(--soft)}
 .tag{display:inline-block;font-size:13px;font-weight:600;background:#7d8a93;color:#fff;border-radius:6px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 #list b{display:block;font-size:17px}
 #list small{color:var(--soft);display:block;margin:2px 0 8px}
@@ -111,6 +113,7 @@ header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
   <p class="sub">Esquinas donde se forman raudales con lluvias intensas.</p>
   <div class="legend"><span style="--c:var(--red)">Arrastra personas o autos</span><span style="--c:var(--orange)">Peligroso con lluvia fuerte</span><span style="--c:var(--yellow)">Precaución</span><span style="--c:#7d8a93">Resuelto</span></div>
   <ul id="list"></ul>
+  <p id="vecinos"></p>
   <div class="pend">¿Conocés otro punto, o uno ya se arregló? Usá el botón “Reportar un raudal”. Versión de prueba: por ahora hay 4 puntos ubicados. Se irán sumando los demás puntos señalados por la prensa (Rosario y Matadería, Vapor Cué y Cap. Insfrán, Cerro León, Cañada del Carmen y otros) una vez verificados en el lugar.</div>
 </div></section>
 
@@ -161,8 +164,24 @@ const C={r:"var(--red)",o:"var(--orange)",y:"var(--yellow)",res:"#7d8a93"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gm=p=>"https://www.google.com/maps/search/?api=1&query="+p.lat+","+p.lng;
 const fmt=m=>m<1000?Math.round(m)+" m":(m/1000).toFixed(1).replace(".",",")+" km";
-const draw=arr=>{document.getElementById("list").innerHTML=arr.map(p=>{const r=p.st==="res";return `<li class="${r?"res":""}" style="--c:${r?C.res:C[p.l]}"><b>${esc(p.n)}</b>${r?`<span class="tag">Resuelto${p.f?" · "+esc(p.f):""}</span>`:""}<small>${esc(p.d)}${p.c&&!r?" · Confirmado: "+esc(p.c):""}${p.m!=null?" · a "+fmt(p.m)+" de vos":""}</small><a href="${gm(p)}" target="_blank" rel="noopener">Ver en Google Maps</a></li>`}).join("")};
+const draw=arr=>{document.getElementById("list").innerHTML=arr.map(p=>{const r=p.st==="res";return `<li class="${r?"res":""}" style="--c:${r?C.res:C[p.l]}"><b>${esc(p.n)}</b>${r?`<span class="tag">Resuelto${p.f?" · "+esc(p.f):""}</span>`:p.v?`<span class="tag vec">Reportado por vecinos</span>`:""}<small>${esc(p.d)}${p.c&&!r?" · Confirmado por vecinos: "+esc(p.c):""}${p.m!=null?" · a "+fmt(p.m)+" de vos":""}</small><a href="${gm(p)}" target="_blank" rel="noopener">Ver en Google Maps</a></li>`}).join("")};
 draw(P);
+
+/* Reportes de vecinos: el revisor automático publica solo puntos con varios reportes */
+const FEED="https://script.google.com/macros/s/AKfycbzhvHVvMmDs1Y4Id8MNgdfAPqsclbYJAyVJ0P4gMPDihMsJXG9ywD4cGRngSLaPsD6z/exec";
+fetch(FEED).then(r=>r.json()).then(j=>{
+  const near150=(a,b)=>P.find(p=>dist(a,b,p.lat,p.lng)<=150);
+  (j.res||[]).forEach(x=>{const p=near150(x.lat,x.lng);if(p&&!p.v){p.st="res";p.f=x.f}});
+  let nuevos=0;
+  (j.pts||[]).forEach(x=>{
+    const p=near150(x.lat,x.lng);
+    if(p){if(x.st==="res"){p.st="res";p.f=x.f}else if(!p.st)p.c=x.u;return}
+    if(!["r","o","y"].includes(x.l))x.l="o";
+    P.push({n:String(x.n||"Punto reportado"),d:(x.k||3)+" reportes · último: "+(x.u||""),lat:+x.lat,lng:+x.lng,l:x.l,v:1,st:x.st==="res"?"res":undefined,f:x.f});nuevos++;
+  });
+  draw(P);
+  document.getElementById("vecinos").textContent="Reportes de vecinos revisados automáticamente"+(nuevos?` · ${nuevos} punto${nuevos>1?"s":""} agregado${nuevos>1?"s":""} por vecinos`:"")+(j.act?` · actualizado ${j.act}`:"")+".";
+}).catch(()=>{});
 
 /* Lluvia: Open-Meteo, próximas 6 horas */
 const rain=document.getElementById("rain"),rt=document.getElementById("rainTitle"),rx=document.getElementById("rainText");
