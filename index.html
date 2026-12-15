@@ -7,9 +7,13 @@
 <meta name="claude:search" content="Mapa de puntos donde se forman raudales peligrosos en la ciudad de Luque, Paraguay. Muestra el estado de la lluvia, una lista de esquinas críticas con nivel de peligro, un botón para saber si estás cerca de un punto y teléfonos de emergencia. Parecido a un mapa de alertas de inundación urbana.">
 <meta name="theme-color" content="#0d4f74">
 <meta name="description" content="Puntos de raudal peligrosos en Luque, alerta de lluvia y teléfonos de emergencia.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Raudales">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAAAYFBMVEX////+/v74+vv09ffq7/Lw5una5OrO2+Lr1dnB0tvHydLvqbCsw8+fusiMq73pi5TleYSSj6Jqk6pfiqNRgZs9cpAxaokrZIUmYYIdW30XVnoRUnYOUHUNT3TZOEjWKDlaEvnRAAADy0lEQVR42u3ciXKjMAwAUBkIiSdAOg43NP3/v9x2m6bZ7WKMkK9Z6QveeIQlX8BrhAGMZjSjGc1oRjOa0YxmNKMZzWhGM5rRjGY0oxnNaEYzmtGImOcI0XUdIVrK+NA1QB0bej4CHOfI0AreQ8WFHrIPdDZEhS7hd5QxoWvxiRZ1POjP5PiIfIwGXcAjyljQV3iKaxzoLn1GZ30M6OkIf4ScIkBX8FdU4aO/ZrvvoJ/3qNFdBj+CPK3BbkLbSWuwUr4tpzXYm6Htzdak6DZdQqdtqOghh8UgbUII0XMBmijmINEVaEOFiP5ZVazVGLBZVWzVGCr0eITVOE6BoUswiDIstAKjuIaEbhIzNFGNAdtVxUaNAeKF7FoUoaAVbAgVBto0oT8jaUJAjzlsCoK0BpcJTTVbg7W+3+JsDaQ7M4azdecXPUlAhJy9oitAhfKJbhdmu8P5HoeFea/1h54W+tHT21fcTja6VLCRHJcH+u1iI0HAQnLAyzf6BSwkyA70vDhzGKBB+kEvlxUT9J4SAwSnQTh0NnpAa6ZoI/SOXUk0ukv2opPOOVrX3Jmh8asYLLoR+9GicYzWdtGGaPRQg4WBNkZjhxpsLFdM0dihxqE7QYMWnUP0ShttjEbO1Sj0mFGhs8kZem0xa47GdSAotKRDF67QQ0KHTkZH6NWtjg1oVH6AjV3/LejSETqjROdu0D1QoqF3gq5p0bUTtKJFKyfokhZdOUEXtOjCCVrSoiWj8WiDvTzX6PWcPtweu6aHQHLa4OxenO6RWDk3Ame7/36nPEWLVoGU8U1RB9IwbYohkNZ0S2SO+umCEl04Qpt9iUJYO1LEoFuDk+TLe325XQzOoFtXWwirlyVON/0x4r7VFg5d0ZXxyhm6JevycDuQuA1IfaOXvj1FSt3iodH67ZrTM/pk4b4KDj1pP8XzM/qs/QxnlycBimakr06PL7RDLW7f5puuxGAf4QL+sbJRfpyJGzx7h5/iMee9iJAOP197Xa8n7kvbi7Bycx0sXcg7nC+Xs7YciquP+x7lvp609HJJxeQZgKYWTn7uMPU53pwPvm6LteiFV9b6u0zYZD7Me69t4sZ6p3n/rV7E13jsfd+fHjevzYvR/031WW17E6DmIF5fNBtS5NiG8s5lUob31VM1BfR2a6gMciSphsDeI/bVyminVR/gc9VRycVOVEg1hvpuvFPyH2mSStW9Bv0Dh6lRpczv9CSXpWqmWP7DNPZd14+v/Os5RjOa0YxmNKMZzWhGM5rRjGY0oxnNaEYzmtGMZjSjGf1foH8ByEsVsgMi1AwAAAAASUVORK5CYII=">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -35,10 +39,12 @@ header .wrap{padding-top:22px;padding-bottom:18px;display:flex;justify-content:s
 header h1{font-size:44px;letter-spacing:.5px}
 header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
 #install{background:#fff;color:var(--sea);display:none}
+#instHelp{flex-basis:100%;background:rgba(255,255,255,.14);border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.45}
 </style>
 <header><div class="wrap">
   <div><h1>Raudales Luque</h1><p>Dónde se forman los raudales peligrosos cuando llueve fuerte. Ante la duda, no cruces.</p></div>
   <button id="install" type="button">Instalar app</button>
+  <div id="instHelp" hidden aria-live="polite"></div>
 </div></header>
 
 <style>
@@ -296,10 +302,18 @@ document.getElementById("repBtn").addEventListener("click",()=>{
     ()=>{near.className="";abrirPicker(null)},{enableHighAccuracy:true,timeout:8000,maximumAge:60000});
 });
 
-/* Instalar como app */
-let ev=null;const ib=document.getElementById("install");
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;ib.style.display="inline-flex"});
-ib.addEventListener("click",async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;ib.style.display="none"});
+/* Instalar como app: Android usa el aviso del navegador; iPhone necesita "Agregar a inicio" */
+let ev=null;const ib=document.getElementById("install"),ih=document.getElementById("instHelp");
+const yaInstalada=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const esIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+if(!yaInstalada)ib.style.display="inline-flex";
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e});
+addEventListener("appinstalled",()=>{ib.style.display="none";ih.hidden=true});
+ib.addEventListener("click",async()=>{
+  if(ev){ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==="accepted")ib.style.display="none";return}
+  ih.innerHTML=esIOS?"<b>En iPhone:</b> tocá el botón <b>Compartir</b> (el cuadrado con una flecha hacia arriba) y elegí <b>«Agregar a inicio»</b>. Si no aparece, abrí esta página en Safari.":"<b>Para instalarla:</b> abrí el menú <b>⋮</b> del navegador y elegí <b>«Instalar app»</b> o <b>«Agregar a la pantalla principal»</b>.";
+  ih.hidden=!ih.hidden;
+});
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 }
 </script>
