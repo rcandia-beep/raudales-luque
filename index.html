@@ -74,6 +74,17 @@ header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
 #near.info{display:block;background:var(--card)}
 .report{background:var(--orange);color:#fff}
 .rnote{margin:8px 0 0;font-size:14px;color:var(--soft)}
+#picker{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;flex-direction:column}
+#picker[hidden]{display:none}
+.pkbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px 10px 16px;background:var(--sea);color:#fff;font-size:17px}
+.pkbar button{background:transparent;color:#fff;font-size:22px;min-width:46px;justify-content:center;padding:0}
+.pkwrap{position:relative;flex:1;min-height:0}
+#pkMap{position:absolute;inset:0;background:var(--card)}
+.pkPin{position:absolute;left:50%;top:50%;width:34px;height:46px;transform:translate(-50%,-100%);z-index:500;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.pkfoot{padding:10px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px;border-top:1px solid var(--line)}
+#pkMsg{margin:0;font-size:15px}
+.pkrow{display:flex;gap:10px}.pkrow button{flex:1;justify-content:center}
+#pkOk{width:100%;justify-content:center;font-size:17px;min-height:52px}
 </style>
 <section id="mapa"><div class="wrap">
   <div class="mapbox">
@@ -149,6 +160,15 @@ header p{margin:4px 0 0;color:#cfe4f1;max-width:46ch}
 <style>
 footer .wrap{padding-top:18px;padding-bottom:18px;color:var(--soft);font-size:14px}
 </style>
+<div id="picker" hidden role="dialog" aria-modal="true" aria-labelledby="pkT">
+  <div class="pkbar"><b id="pkT">¿Dónde se forma el raudal?</b><button id="pkX" type="button" aria-label="Cerrar">✕</button></div>
+  <div class="pkwrap"><div id="pkMap"></div><svg class="pkPin" viewBox="0 0 32 44" aria-hidden="true"><path d="M16 1C7.7 1 1 7.6 1 15.8 1 27 16 43 16 43s15-16 15-27.2C31 7.6 24.3 1 16 1z" fill="#d62839" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="5.5" fill="#fff"/></svg></div>
+  <div class="pkfoot">
+    <p id="pkMsg" aria-live="polite"></p>
+    <div class="pkrow"><button id="pkMe" class="ghost" type="button">Mi ubicación</button><button id="pkSat" class="ghost" type="button" aria-pressed="false">Ver satélite</button></div>
+    <button id="pkOk" class="report" type="button">Usar este punto</button>
+  </div>
+</div>
 <footer><div class="wrap">Información orientativa basada en reportes de prensa y vecinos. No reemplaza las indicaciones de la Municipalidad, Bomberos ni la Policía Municipal de Tránsito. Pronóstico: Open-Meteo.</div></footer>
 
 <script>
@@ -217,18 +237,63 @@ document.getElementById("nearBtn").addEventListener("click",()=>{
   },()=>say("info","No pudimos obtener tu ubicación. Revisá que el permiso de ubicación esté activado."),{enableHighAccuracy:true,timeout:12000});
 });
 
-/* Reportar: abre el formulario con la ubicación ya cargada */
+/* Reportar: la persona marca el lugar exacto en un mapa (con GPS si está disponible) */
 const FORM="https://docs.google.com/forms/d/e/1FAIpQLSdI66i2Nl62njw5JCITbJ78sUEjflMNZ9uVaL_qG9jAH7VHkg/viewform";
 const openForm=u=>{const w=window.open(u,"_blank");if(w)w.opener=null;else location.href=u};
+const goForm=g=>openForm(FORM+"?usp=pp_url"+(g?"&entry.354515734="+encodeURIComponent(g):""));
+const LQ={s:-25.34,n:-25.19,o:-57.58,e:-57.38},CENTRO=[-25.2655,-57.4846];
+const enLuque=(a,b)=>a>LQ.s&&a<LQ.n&&b>LQ.o&&b<LQ.e;
+const pk=document.getElementById("picker"),pkMsg=document.getElementById("pkMsg"),pkSat=document.getElementById("pkSat");
+let LP=null,map=null,calle=null,sat=null,enSat=false,movido=false,conGps=false,abierto=false;
+const cargarLeaflet=()=>LP||(LP=new Promise((ok,ko)=>{
+  const l=document.createElement("link");l.rel="stylesheet";l.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(l);
+  const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";s.onload=()=>window.L?ok():ko();s.onerror=()=>{LP=null;ko()};document.head.appendChild(s);
+}));
+const cerrarPicker=(desdeHistorial)=>{if(!abierto)return;abierto=false;pk.hidden=true;document.body.style.overflow="";if(!desdeHistorial&&history.state&&history.state.pk)history.back()};
+addEventListener("popstate",()=>cerrarPicker(true));
+const abrirPicker=pos=>{
+  abierto=true;pk.hidden=false;document.body.style.overflow="hidden";history.pushState({pk:1},"");
+  conGps=!!pos;movido=false;
+  pkMsg.textContent=pos?"Este es el lugar donde estás. Si el raudal está en otro lado, mové el mapa hasta que el pin quede encima.":"Mové el mapa hasta que el pin quede justo sobre el lugar del raudal.";
+  cargarLeaflet().then(()=>{
+    if(!map){
+      map=L.map("pkMap",{zoomControl:true}).setView(pos||CENTRO,pos?18:15);
+      calle=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+      sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imágenes © Esri"});
+      P.forEach(p=>{if(p.st!=="res")L.circleMarker([p.lat,p.lng],{radius:7,color:"#fff",weight:2,fillColor:p.l==="r"?"#d62839":p.l==="y"?"#f2c230":"#ef7d14",fillOpacity:1}).addTo(map).bindTooltip(p.n)});
+      map.on("dragstart zoomstart",()=>{movido=true});
+    }else{map.setView(pos||CENTRO,pos?18:15,{animate:false})}
+    setTimeout(()=>{map.invalidateSize();movido=false},60);
+  }).catch(()=>{
+    cerrarPicker();
+    say("info","No se pudo cargar el mapa. Se abrió el formulario: escribí las dos calles de la esquina.");
+    goForm(pos?pos[0].toFixed(6)+","+pos[1].toFixed(6)+" (GPS) https://maps.google.com/?q="+pos[0].toFixed(6)+","+pos[1].toFixed(6):"");
+  });
+};
+document.getElementById("pkX").addEventListener("click",()=>cerrarPicker());
+addEventListener("keydown",e=>{if(e.key==="Escape"&&abierto)cerrarPicker()});
+pkSat.addEventListener("click",()=>{if(!map)return;enSat=!enSat;if(enSat){map.removeLayer(calle);sat.addTo(map)}else{map.removeLayer(sat);calle.addTo(map)}pkSat.textContent=enSat?"Ver calles":"Ver satélite";pkSat.setAttribute("aria-pressed",enSat)});
+document.getElementById("pkMe").addEventListener("click",()=>{
+  if(!navigator.geolocation){pkMsg.textContent="Tu celular no permite usar la ubicación. Mové el mapa a mano.";return}
+  pkMsg.textContent="Buscando tu ubicación…";
+  navigator.geolocation.getCurrentPosition(p=>{conGps=true;map.setView([p.coords.latitude,p.coords.longitude],18);pkMsg.textContent="Listo. Si el raudal está en otro lado, mové el mapa."},
+    ()=>{pkMsg.textContent="No pudimos usar tu GPS. Mové el mapa a mano hasta el lugar."},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+});
+document.getElementById("pkOk").addEventListener("click",()=>{
+  if(!map)return;
+  if(!conGps&&!movido){pkMsg.textContent="Primero mové el mapa hasta el lugar exacto del raudal.";return}
+  const c=map.getCenter();
+  if(!enLuque(c.lat,c.lng)){pkMsg.textContent="Ese punto queda fuera de Luque. Mové el mapa hasta el lugar del raudal.";return}
+  const ll=c.lat.toFixed(6)+","+c.lng.toFixed(6);
+  cerrarPicker();
+  say("info","Listo. Se abrió el formulario con el punto que marcaste. Si no se abrió, tocá de nuevo “Reportar un raudal”.");
+  goForm(ll+" (marcado en el mapa) https://maps.google.com/?q="+ll);
+});
 document.getElementById("repBtn").addEventListener("click",()=>{
-  const go=g=>openForm(FORM+"?usp=pp_url"+(g?"&entry.354515734="+encodeURIComponent(g):""));
-  if(!navigator.geolocation){go("");return}
-  say("info","Tomando tu ubicación para el reporte…");
-  navigator.geolocation.getCurrentPosition(pos=>{
-    const {latitude:a,longitude:b,accuracy:c}=pos.coords,ll=a.toFixed(6)+","+b.toFixed(6);
-    say("info","Listo. Se abrió el formulario con tu ubicación. Si no se abrió, tocá de nuevo el botón.");
-    go(ll+" (±"+Math.round(c)+" m) https://maps.google.com/?q="+ll);
-  },()=>{say("info","No pudimos tomar tu ubicación. Igual podés reportar escribiendo la calle y esquina.");go("")},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+  if(!navigator.geolocation){abrirPicker(null);return}
+  say("info","Buscando tu ubicación…");
+  navigator.geolocation.getCurrentPosition(p=>{near.className="";abrirPicker([p.coords.latitude,p.coords.longitude])},
+    ()=>{near.className="";abrirPicker(null)},{enableHighAccuracy:true,timeout:8000,maximumAge:60000});
 });
 
 /* Instalar como app */
